@@ -1,0 +1,56 @@
+name: comprobar
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  comprobar:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - name: Instalar las bibliotecas
+        run: uv sync
+      - name: Descargar los datos del taller
+        run: uv run python datos/descargar.py
+      - name: Ejecutar las pruebas
+        run: uv run pytest
+      - name: Comprobar scripts, cuadernos y prácticas
+        run: uv run python comprobar.py
+
+  cuadernos:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - name: Instalar las bibliotecas
+        run: uv sync
+      - name: Descargar los datos del taller
+        run: uv run python datos/descargar.py
+      - name: Ejecutar todos los cuadernos
+        run: uv run python comprobar.py --cuadernos
+
+  despliegue:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - name: Instalar las bibliotecas de despliegue
+        run: uv sync --group despliegue
+      - name: Descargar los datos del taller
+        run: uv run python datos/descargar.py
+      - name: Comprobar las bibliotecas de despliegue
+        run: uv run python -c "import onnx, onnxruntime, litserve, torchao, executorch"
+      - name: Ejecutar las pruebas
+        run: uv run pytest
